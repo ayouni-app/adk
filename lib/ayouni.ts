@@ -1,4 +1,4 @@
-/** Ayouni client SDK. Set NEXT_PUBLIC_AYOUNI_API_URL to the API base or /ayouni endpoint. */
+/** Ayouni client SDK. Uses the deployed API by default; configuration is optional. */
 
 export type Failure = { success: false; message: string };
 export type Success = { success: true; message?: string };
@@ -27,6 +27,7 @@ export type Verification = { username: string; previousUsername?: string; passwo
 type Key = Pick<RegistryEntry, 'toolname' | 'username'>;
 type PlatformSession = { username: string; value: string };
 type Store = { registry: RegistryEntry[]; active: Key | null; platform: PlatformSession | null; toolIds: Record<string, string> };
+const DEFAULT_API_URL = 'https://baas-api-3uuw.onrender.com/';
 const STORAGE_KEY = 'ayouni.session.v1';
 export const ALL_USER_TOOL_TOKEN: RegistryEntry[] = [];
 export let ACTIVE_USER_TOOL_TOKEN: string | null = null;
@@ -89,14 +90,14 @@ if (typeof window !== 'undefined') {
   window.addEventListener('storage', event => { if (event.key === STORAGE_KEY || event.key === null) restore(); });
 }
 
-/** Pass either the server base URL or the full /ayouni endpoint. */
+/** Optional: override the default API with a server base URL or full /ayouni endpoint. */
 export function configureAyouni(config: { apiUrl: string; appAuthUrl?: string }): void {
   apiOverride = config.apiUrl;
   appAuthOverride = config.appAuthUrl;
 }
 function baseUrl(): string {
   const env = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_AYOUNI_API_URL : undefined;
-  const base = (apiOverride ?? env ?? '').trim().replace(/\/+$/, '');
+  const base = (apiOverride?.trim() || env?.trim() || DEFAULT_API_URL).replace(/\/+$/, '');
   return base.endsWith('/ayouni') ? base : `${base}/ayouni`;
 }
 async function call<T extends object>(operation: string, payload: object, appAuth = false): Promise<Result<T>> {
